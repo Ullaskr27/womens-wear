@@ -28,7 +28,7 @@ import {
   PackageX,
   Zap,
 } from 'lucide-react';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, getDocFromServer, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db, BOOTSTRAPPED_OWNER_EMAILS } from '../../lib/firebase';
 import {
   Category,
@@ -986,6 +986,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </header>
 
         <main className="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+          {section === 'overview' && <OwnerAccess key={user.uid} user={user} />}
           {/* OVERVIEW */}
           {section === 'overview' && (
             <>
@@ -2808,3 +2809,70 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     </div>
   );
 };
+
+
+function OwnerAccess({user}: {user: User}) {
+  const [status, setStatus] = useState('Checking inventory access…');
+  const [busy, setBusy] = useState(false);
+  const [approved, setApproved] = useState(false);
+  const [message, setMessage] = useState('');
+  const original = user.emailVerified && user.email?.toLowerCase() === 'krullas2006@gmail.com';
+  const second = user.emailVerified && user.email?.toLowerCase() === 'krullas27@gmail.com';
+
+  useEffect(() => {
+    let active = true;
+    getDocFromServer(doc(db, 'inventory', 'WW001')).then(() => {
+      if (active) setStatus('Inventory read access confirmed. This does not test writes.');
+    }).catch(error => {
+      if (active) setStatus(error.code === 'permission-denied'
+        ? 'Firestore denied inventory access. Check the owner record and published rules.'
+        : 'Could not check inventory. Reconnect and refresh.');
+    });
+    return () => { active = false; };
+  }, [user.uid]);
+
+  async function approve() {
+    if (!original || auth.currentUser?.uid !== user.uid || busy) return;
+    const uid = window.prompt('Paste the Firebase UID for krullas27@gmail.com')?.trim();
+    if (!uid) return;
+    setBusy(true);
+    try {
+      // Limit this approval to the specific verified account requested by the shop.
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(uid));
+      const hex = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2,'0')).join('');
+      if (hex !== '68019610fe4d048cef38e7c10f281ea46c81d7e7297212affc9e6b83e6640f15') {
+        setMessage('UID does not match the requested account. No changes made.');
+        return;
+      }
+      if (!window.confirm('Grant krullas27@gmail.com full shop owner access, including stock, sales and costs?')) return;
+      const result = await runTransaction(db, async tx => {
+        if (auth.currentUser?.uid !== user.uid) throw new Error('Session changed');
+        const ref = doc(db, 'owners', uid);
+        const existing = await tx.get(ref);
+        if (existing.exists()) {
+          const v = existing.data();
+          return v.uid === uid && v.email === 'krullas27@gmail.com' && v.role === 'owner' ? 'exists' : 'conflict';
+        }
+        tx.set(ref, {uid, email:'krullas27@gmail.com', displayName:'Ullas', role:'owner', createdAt:serverTimestamp()});
+        return 'created';
+      });
+      setApproved(result !== 'conflict');
+      setMessage(result === 'created' ? 'Owner added. Sign in again with the second account.' :
+        result === 'exists' ? 'Owner record already exists. Check published Firebase rules if saving still fails.' :
+        'A different record exists. It was left unchanged.');
+    } catch (err) {
+      setMessage((err as {code?:string}).code === 'permission-denied'
+        ? 'Firebase denied approval. The Firebase project administrator must check the published rules.'
+        : 'Approval could not be confirmed. Check your connection and retry.');
+    } finally { setBusy(false); }
+  }
+  return <section className="bg-white border border-[#722F37]/20 rounded-xl p-4 space-y-2 text-sm break-words">
+    <h2 className="font-semibold text-[#722F37]">Owner access</h2>
+    <p role="status">{status}</p>
+    {second && <p>Firebase UID <code className="select-all break-all">{user.uid}</code></p>}
+    {original && !approved && <button type="button" className="rounded-lg bg-[#722F37] text-white p-3" disabled={busy} onClick={approve}>
+      {busy ? 'Checking…' : 'Approve second owner'}
+    </button>}
+    {message && <p role="status">{message}</p>}
+  </section>;
+}
