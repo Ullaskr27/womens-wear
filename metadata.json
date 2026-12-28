@@ -1,0 +1,6 @@
+{
+  "name": "Women's Wear",
+  "description": "Handpicked Indian ethnic sarees, kurtis, and dresses boutique in Tumkur, Karnataka with direct WhatsApp enquiries and private mobile owner inventory management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

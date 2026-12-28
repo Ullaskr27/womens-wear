@@ -1,0 +1,368 @@
+{
+  "entities": {
+    "Owner": {
+      "title": "Owner",
+      "description": "Authorized business owner profile and role record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "manager"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Publicly readable boutique configuration editable by owners.",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "maxLength": 100 },
+        "businessNameKn": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "taglineKn": { "type": "string", "maxLength": 240 },
+        "logoText": { "type": "string", "maxLength": 20 },
+        "logoUrl": { "type": "string", "maxLength": 2000 },
+        "heroImageUrl": { "type": "string", "maxLength": 2000 },
+        "heroHeadline": { "type": "string", "maxLength": 120 },
+        "heroHeadlineKn": { "type": "string", "maxLength": 160 },
+        "heroSubtitle": { "type": "string", "maxLength": 240 },
+        "heroSubtitleKn": { "type": "string", "maxLength": 280 },
+        "whatsappNumber": { "type": "string", "maxLength": 20, "pattern": "^[0-9+\\-\\s]+$" },
+        "contactPhone": { "type": "string", "maxLength": 25 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "location": { "type": "string", "maxLength": 240 },
+        "locationKn": { "type": "string", "maxLength": 260 },
+        "openingHours": { "type": "string", "maxLength": 120 },
+        "announcementText": { "type": "string", "maxLength": 200 },
+        "announcementTextKn": { "type": "string", "maxLength": 240 },
+        "announcementEnabled": { "type": "boolean" },
+        "primaryColor": { "type": "string", "maxLength": 20 },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "lowStockThreshold": { "type": "number" },
+        "defaultLanguage": { "type": "string", "enum": ["en", "kn"] },
+        "demoMode": { "type": "boolean" },
+        "whatsappApiEnabled": { "type": "boolean" },
+        "emailAlertsEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessName", "whatsappNumber", "lowStockThreshold", "defaultLanguage", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Clothing product category with English and Kannada names.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "nameKn": { "type": "string", "maxLength": 100 },
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "description": { "type": "string", "maxLength": 300 },
+        "descriptionKn": { "type": "string", "maxLength": 320 },
+        "sortOrder": { "type": "number" },
+        "group": { "type": "string", "enum": ["sarees", "kurtis", "dresses", "other"] },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "group", "sortOrder", "isActive", "createdAt", "updatedAt"]
+    },
+    "PublicProduct": {
+      "title": "PublicProduct",
+      "description": "Publicly visible product listing without purchase cost or margin fields.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sku": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "nameKn": { "type": "string", "maxLength": 180 },
+        "categoryId": { "type": "string", "maxLength": 80 },
+        "categoryName": { "type": "string", "maxLength": 80 },
+        "categoryGroup": { "type": "string", "enum": ["sarees", "kurtis", "dresses", "other"] },
+        "description": { "type": "string", "maxLength": 2000 },
+        "descriptionKn": { "type": "string", "maxLength": 2000 },
+        "fabric": { "type": "string", "maxLength": 80 },
+        "sellingPrice": { "type": "number" },
+        "originalPrice": { "type": "number" },
+        "availableQty": { "type": "number" },
+        "reservedQty": { "type": "number" },
+        "lowStockThreshold": { "type": "number" },
+        "colors": { "type": "array" },
+        "sizes": { "type": "array" },
+        "images": { "type": "array" },
+        "swatchPalette": { "type": "string", "maxLength": 40 },
+        "weavePattern": { "type": "string", "maxLength": 40 },
+        "isNewArrival": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["published", "draft", "out_of_stock", "archived"] },
+        "viewCount": { "type": "number" },
+        "whatsappClicks": { "type": "number" },
+        "shareCount": { "type": "number" },
+        "wishlistCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sku", "name", "categoryId", "categoryGroup", "sellingPrice", "availableQty", "status", "isNewArrival", "isFeatured", "createdAt", "updatedAt"]
+    },
+    "PrivateProductCost": {
+      "title": "PrivateProductCost",
+      "description": "Owner-only confidential purchase cost and margin metadata.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "purchasePrice": { "type": "number" },
+        "supplierName": { "type": "string", "maxLength": 120 },
+        "internalNotes": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "purchasePrice", "updatedAt"]
+    },
+    "ProductVariant": {
+      "title": "ProductVariant",
+      "description": "Per-size and per-colour stock matrix document.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 80 },
+        "color": { "type": "string", "maxLength": 40 },
+        "size": { "type": "string", "maxLength": 20 },
+        "quantity": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "color", "size", "quantity", "updatedAt"]
+    },
+    "InventoryRecord": {
+      "title": "InventoryRecord",
+      "description": "Authoritative live stock record synchronized transactionally with publicProducts.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sku": { "type": "string", "maxLength": 40 },
+        "availableQty": { "type": "number" },
+        "reservedQty": { "type": "number" },
+        "damagedQty": { "type": "number" },
+        "soldTotalQty": { "type": "number" },
+        "lowStockThreshold": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "sku", "availableQty", "reservedQty", "damagedQty", "soldTotalQty", "lowStockThreshold", "updatedAt"]
+    },
+    "InventoryHistory": {
+      "title": "InventoryHistory",
+      "description": "Immutable stock movement audit log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 80 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "sku": { "type": "string", "maxLength": 40 },
+        "action": { "type": "string", "enum": ["initial", "sale", "restock", "damage", "return", "reserve", "release", "cancel_sale", "bulk_update"] },
+        "delta": { "type": "number" },
+        "previousQty": { "type": "number" },
+        "newQty": { "type": "number" },
+        "note": { "type": "string", "maxLength": 300 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "action", "delta", "previousQty", "newQty", "actorUid", "createdAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Owner-only sale transaction preserving purchase and selling price snapshots.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 80 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "sku": { "type": "string", "maxLength": 40 },
+        "categoryName": { "type": "string", "maxLength": 80 },
+        "quantity": { "type": "number" },
+        "color": { "type": "string", "maxLength": 40 },
+        "size": { "type": "string", "maxLength": 20 },
+        "purchasePriceAtSale": { "type": "number" },
+        "sellingPriceAtSale": { "type": "number" },
+        "revenue": { "type": "number" },
+        "cost": { "type": "number" },
+        "grossProfit": { "type": "number" },
+        "channel": { "type": "string", "enum": ["whatsapp", "walk_in", "instagram", "offline"] },
+        "status": { "type": "string", "enum": ["completed", "cancelled", "returned"] },
+        "customerLabel": { "type": "string", "maxLength": 100 },
+        "note": { "type": "string", "maxLength": 300 },
+        "dateKey": { "type": "string", "maxLength": 16, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "productName", "sku", "quantity", "purchasePriceAtSale", "sellingPriceAtSale", "revenue", "cost", "grossProfit", "status", "dateKey", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Owner-only business expense ledger entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "enum": ["purchase", "packaging", "delivery", "marketing", "other"] },
+        "amount": { "type": "number" },
+        "note": { "type": "string", "maxLength": 300 },
+        "dateKey": { "type": "string", "maxLength": 16, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "amount", "dateKey", "createdBy", "createdAt"]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Temporary hold on inventory before sale confirmation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 80 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "quantity": { "type": "number" },
+        "customerLabel": { "type": "string", "maxLength": 100 },
+        "note": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["active", "expired", "converted", "released"] },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "quantity", "customerLabel", "status", "expiresAt", "createdBy", "createdAt"]
+    },
+    "DailyAnalytics": {
+      "title": "DailyAnalytics",
+      "description": "Aggregated privacy-conscious daily website analytics.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "maxLength": 16, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "visitors": { "type": "number" },
+        "returningVisitors": { "type": "number" },
+        "pageViews": { "type": "number" },
+        "productViews": { "type": "number" },
+        "whatsappClicks": { "type": "number" },
+        "shares": { "type": "number" },
+        "wishlistAdds": { "type": "number" },
+        "instagramReferrals": { "type": "number" },
+        "whatsappReferrals": { "type": "number" },
+        "directReferrals": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "visitors", "returningVisitors", "pageViews", "productViews", "whatsappClicks", "shares", "wishlistAdds", "updatedAt"]
+    },
+    "ProductViewStat": {
+      "title": "ProductViewStat",
+      "description": "Aggregated per-product engagement counters (owner read).",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "views": { "type": "number" },
+        "whatsappClicks": { "type": "number" },
+        "shares": { "type": "number" },
+        "wishlistAdds": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "views", "whatsappClicks", "shares", "wishlistAdds", "updatedAt"]
+    },
+    "NotificationSubscriber": {
+      "title": "NotificationSubscriber",
+      "description": "Opt-in customer stock alert subscription with isolated private tokens/contact.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "consentGiven": { "type": "boolean" },
+        "channel": { "type": "string", "enum": ["web_push", "email", "whatsapp_opt_in"] },
+        "contactValue": { "type": "string", "maxLength": 200 },
+        "preferences": { "type": "array" },
+        "language": { "type": "string", "enum": ["en", "kn"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "consentGiven", "channel", "preferences", "active", "createdAt"]
+    },
+    "NotificationCampaign": {
+      "title": "NotificationCampaign",
+      "description": "Owner-managed notification broadcast and history.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "titleKn": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 500 },
+        "messageKn": { "type": "string", "maxLength": 500 },
+        "audience": { "type": "string", "enum": ["all", "sarees", "dresses", "kurtis", "restocked", "offers"] },
+        "targetUrl": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "sent"] },
+        "scheduledFor": { "type": "string", "maxLength": 40 },
+        "recipientEstimate": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "message", "audience", "status", "recipientEstimate", "createdBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/owners/{ownerId}": {
+      "schema": { "$ref": "Owner" },
+      "description": "Authorized business owners."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "StoreSettings" },
+      "description": "Public boutique settings document (settings/store)."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "Category" },
+      "description": "Product categories."
+    },
+    "/publicProducts/{productId}": {
+      "schema": { "$ref": "PublicProduct" },
+      "description": "Public storefront catalogue without sensitive purchase costs."
+    },
+    "/privateProductCosts/{productId}": {
+      "schema": { "$ref": "PrivateProductCost" },
+      "description": "Owner-only purchase costs and margins."
+    },
+    "/productVariants/{variantId}": {
+      "schema": { "$ref": "ProductVariant" },
+      "description": "Per-size and colour stock variants."
+    },
+    "/inventory/{productId}": {
+      "schema": { "$ref": "InventoryRecord" },
+      "description": "Live inventory counts synchronized with publicProducts."
+    },
+    "/inventoryHistory/{historyId}": {
+      "schema": { "$ref": "InventoryHistory" },
+      "description": "Immutable inventory change log."
+    },
+    "/sales/{saleId}": {
+      "schema": { "$ref": "Sale" },
+      "description": "Recorded sales with immutable price snapshots."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "Expense" },
+      "description": "Business expense records."
+    },
+    "/reservations/{reservationId}": {
+      "schema": { "$ref": "Reservation" },
+      "description": "Temporary product reservations."
+    },
+    "/analytics/{dateKey}": {
+      "schema": { "$ref": "DailyAnalytics" },
+      "description": "Privacy-conscious daily analytics counters."
+    },
+    "/productViews/{productId}": {
+      "schema": { "$ref": "ProductViewStat" },
+      "description": "Per-product engagement metrics."
+    },
+    "/notificationSubscribers/{subscriberId}": {
+      "schema": { "$ref": "NotificationSubscriber" },
+      "description": "Opt-in customer stock alert subscriptions."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "NotificationCampaign" },
+      "description": "Owner notification campaigns and history."
+    }
+  }
+}

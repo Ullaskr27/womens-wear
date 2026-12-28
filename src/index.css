@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --color-burgundy: #722f37;
+  --color-burgundy-dark: #562127;
+  --color-champagne: #c6a75e;
+  --color-ivory: #fffdf7;
+  --color-blush: #f8e8e8;
+  --color-charcoal: #242424;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Poppins", "Noto Sans Kannada", system-ui, sans-serif;
+  --font-kannada: "Noto Sans Kannada", "Poppins", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #fffdf7;
+    color: #242424;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  button, a, select, input, textarea {
+    outline-color: #c6a75e;
+  }
+
+  :lang(kn), .lang-kn {
+    font-family: "Noto Sans Kannada", "Poppins", sans-serif;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle gold hairline border motif */
+.hairline-gold {
+  border-color: rgba(198, 167, 94, 0.28);
+}
+.hairline-warm {
+  border-color: rgba(36, 36, 36, 0.08);
+}

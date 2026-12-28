@@ -1,0 +1,554 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Helpers
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner() {
+      return isVerified() && (
+        request.auth.token.email == 'krullas2006@gmail.com' ||
+        exists(/databases/$(database)/documents/owners/$(request.auth.uid))
+      );
+    }
+
+    function isStringBounded(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || isStringBounded(data[key], maxLen);
+    }
+
+    function isOptionalNumber(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function isBoundedStringArray(data, key, maxSize) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxSize &&
+        (data[key].size() == 0 || data[key][0] is string)
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidOwner(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && isStringBounded(data.email, 200)
+        && isStringBounded(data.displayName, 120)
+        && (data.role == 'owner' || data.role == 'manager')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['businessName', 'whatsappNumber', 'lowStockThreshold', 'defaultLanguage', 'updatedAt'])
+        && data.keys().hasOnly([
+          'businessName', 'businessNameKn', 'tagline', 'taglineKn', 'logoText', 'logoUrl',
+          'heroImageUrl', 'heroHeadline', 'heroHeadlineKn', 'heroSubtitle', 'heroSubtitleKn',
+          'whatsappNumber', 'contactPhone', 'secondaryPhone', 'mapsUrl', 'instagramUrl', 'facebookUrl', 'location',
+          'locationKn', 'openingHours', 'announcementText', 'announcementTextKn',
+          'announcementEnabled', 'primaryColor', 'accentColor', 'lowStockThreshold',
+          'defaultLanguage', 'demoMode', 'whatsappApiEnabled', 'emailAlertsEnabled', 'updatedAt'
+        ])
+        && isStringBounded(data.businessName, 100)
+        && data.businessName.size() > 0
+        && isOptionalString(data, 'businessNameKn', 120)
+        && isOptionalString(data, 'tagline', 200)
+        && isOptionalString(data, 'taglineKn', 240)
+        && isOptionalString(data, 'logoText', 20)
+        && isOptionalString(data, 'logoUrl', 2000)
+        && isOptionalString(data, 'heroImageUrl', 2000)
+        && isOptionalString(data, 'heroHeadline', 120)
+        && isOptionalString(data, 'heroHeadlineKn', 160)
+        && isOptionalString(data, 'heroSubtitle', 240)
+        && isOptionalString(data, 'heroSubtitleKn', 280)
+        && isStringBounded(data.whatsappNumber, 20)
+        && isOptionalString(data, 'contactPhone', 25)
+        && isOptionalString(data, 'secondaryPhone', 25)
+        && isOptionalString(data, 'mapsUrl', 500)
+        && isOptionalString(data, 'instagramUrl', 300)
+        && isOptionalString(data, 'facebookUrl', 300)
+        && isOptionalString(data, 'location', 240)
+        && isOptionalString(data, 'locationKn', 260)
+        && isOptionalString(data, 'openingHours', 120)
+        && isOptionalString(data, 'announcementText', 200)
+        && isOptionalString(data, 'announcementTextKn', 240)
+        && isOptionalBool(data, 'announcementEnabled')
+        && isOptionalString(data, 'primaryColor', 20)
+        && isOptionalString(data, 'accentColor', 20)
+        && data.lowStockThreshold is number && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 100
+        && (data.defaultLanguage == 'en' || data.defaultLanguage == 'kn')
+        && isOptionalBool(data, 'demoMode')
+        && isOptionalBool(data, 'whatsappApiEnabled')
+        && isOptionalBool(data, 'emailAlertsEnabled')
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['id', 'name', 'slug', 'group', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'name', 'nameKn', 'slug', 'description', 'descriptionKn',
+          'sortOrder', 'group', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isStringBounded(data.name, 80) && data.name.size() > 0
+        && isOptionalString(data, 'nameKn', 100)
+        && isStringBounded(data.slug, 80) && data.slug.matches('^[a-z0-9\\-]+$')
+        && isOptionalString(data, 'description', 300)
+        && isOptionalString(data, 'descriptionKn', 320)
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && (data.group in ['sarees', 'kurtis', 'dresses', 'other'])
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPublicProduct(data) {
+      return data.keys().hasAll([
+          'id', 'sku', 'name', 'categoryId', 'categoryGroup', 'sellingPrice',
+          'availableQty', 'status', 'isNewArrival', 'isFeatured', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'sku', 'name', 'nameKn', 'categoryId', 'categoryName', 'categoryGroup',
+          'description', 'descriptionKn', 'fabric', 'sellingPrice', 'originalPrice',
+          'availableQty', 'reservedQty', 'lowStockThreshold', 'colors', 'sizes', 'images',
+          'swatchPalette', 'weavePattern', 'isNewArrival', 'isFeatured', 'isBackInStock', 'restockedAt', 'isDemo',
+          'status', 'viewCount', 'whatsappClicks', 'shareCount', 'wishlistCount',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isStringBounded(data.sku, 40) && data.sku.matches('^[A-Z0-9_\\-]+$')
+        && isStringBounded(data.name, 160) && data.name.size() > 0
+        && isOptionalString(data, 'nameKn', 180)
+        && isValidId(data.categoryId)
+        && isOptionalString(data, 'categoryName', 80)
+        && (data.categoryGroup in ['sarees', 'kurtis', 'dresses', 'other'])
+        && isOptionalString(data, 'description', 2000)
+        && isOptionalString(data, 'descriptionKn', 2000)
+        && isOptionalString(data, 'fabric', 80)
+        && data.sellingPrice is number && data.sellingPrice >= 0 && data.sellingPrice <= 1000000
+        && isOptionalNumber(data, 'originalPrice', 0, 1000000)
+        && data.availableQty is number && data.availableQty >= 0 && data.availableQty <= 100000
+        && isOptionalNumber(data, 'reservedQty', 0, 100000)
+        && isOptionalNumber(data, 'lowStockThreshold', 0, 100)
+        && isBoundedStringArray(data, 'colors', 12)
+        && isBoundedStringArray(data, 'sizes', 12)
+        && isBoundedStringArray(data, 'images', 6)
+        && isOptionalString(data, 'swatchPalette', 40)
+        && isOptionalString(data, 'weavePattern', 40)
+        && data.isNewArrival is bool
+        && data.isFeatured is bool
+        && isOptionalBool(data, 'isBackInStock')
+        && (!('restockedAt' in data) || data.restockedAt is timestamp)
+        && isOptionalBool(data, 'isDemo')
+        && (data.status in ['published', 'draft', 'out_of_stock', 'archived'])
+        && isOptionalNumber(data, 'viewCount', 0, 100000000)
+        && isOptionalNumber(data, 'whatsappClicks', 0, 100000000)
+        && isOptionalNumber(data, 'shareCount', 0, 100000000)
+        && isOptionalNumber(data, 'wishlistCount', 0, 100000000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateCost(data) {
+      return data.keys().hasAll(['productId', 'purchasePrice', 'updatedAt'])
+        && data.keys().hasOnly(['productId', 'purchasePrice', 'supplierName', 'internalNotes', 'updatedAt'])
+        && isValidId(data.productId)
+        && data.purchasePrice is number && data.purchasePrice >= 0 && data.purchasePrice <= 1000000
+        && isOptionalString(data, 'supplierName', 120)
+        && isOptionalString(data, 'internalNotes', 500)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidVariant(data) {
+      return data.keys().hasAll(['id', 'productId', 'color', 'size', 'quantity', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'productId', 'color', 'size', 'quantity', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.productId)
+        && isStringBounded(data.color, 40)
+        && isStringBounded(data.size, 20)
+        && data.quantity is number && data.quantity >= 0 && data.quantity <= 100000
+        && data.updatedAt == request.time;
+    }
+
+    function isValidInventory(data) {
+      return data.keys().hasAll([
+          'productId', 'sku', 'availableQty', 'reservedQty', 'damagedQty',
+          'soldTotalQty', 'lowStockThreshold', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'productId', 'sku', 'availableQty', 'reservedQty', 'damagedQty',
+          'soldTotalQty', 'lowStockThreshold', 'updatedAt'
+        ])
+        && isValidId(data.productId)
+        && isStringBounded(data.sku, 40)
+        && data.availableQty is number && data.availableQty >= 0 && data.availableQty <= 100000
+        && data.reservedQty is number && data.reservedQty >= 0 && data.reservedQty <= 100000
+        && data.damagedQty is number && data.damagedQty >= 0 && data.damagedQty <= 100000
+        && data.soldTotalQty is number && data.soldTotalQty >= 0 && data.soldTotalQty <= 1000000
+        && data.lowStockThreshold is number && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 100
+        && data.updatedAt == request.time;
+    }
+
+    function isValidInventoryHistory(data) {
+      return data.keys().hasAll([
+          'id', 'productId', 'action', 'delta', 'previousQty', 'newQty', 'actorUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'productId', 'productName', 'sku', 'action', 'delta',
+          'previousQty', 'newQty', 'note', 'actorUid', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.productId)
+        && isOptionalString(data, 'productName', 160)
+        && isOptionalString(data, 'sku', 40)
+        && (data.action in ['initial', 'sale', 'restock', 'damage', 'return', 'reserve', 'release', 'cancel_sale', 'bulk_update'])
+        && data.delta is number && data.delta >= -100000 && data.delta <= 100000
+        && data.previousQty is number && data.previousQty >= 0 && data.previousQty <= 100000
+        && data.newQty is number && data.newQty >= 0 && data.newQty <= 100000
+        && isOptionalString(data, 'note', 300)
+        && data.actorUid == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    function isValidSale(data) {
+      return data.keys().hasAll([
+          'id', 'productId', 'productName', 'sku', 'quantity', 'purchasePriceAtSale',
+          'sellingPriceAtSale', 'revenue', 'cost', 'grossProfit', 'status',
+          'dateKey', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'productId', 'productName', 'sku', 'categoryName', 'quantity',
+          'color', 'size', 'purchasePriceAtSale', 'sellingPriceAtSale', 'revenue',
+          'cost', 'grossProfit', 'channel', 'status', 'customerLabel', 'note',
+          'dateKey', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.productId)
+        && isStringBounded(data.productName, 160)
+        && isStringBounded(data.sku, 40)
+        && isOptionalString(data, 'categoryName', 80)
+        && data.quantity is number && data.quantity > 0 && data.quantity <= 1000
+        && isOptionalString(data, 'color', 40)
+        && isOptionalString(data, 'size', 20)
+        && data.purchasePriceAtSale is number && data.purchasePriceAtSale >= 0 && data.purchasePriceAtSale <= 1000000
+        && data.sellingPriceAtSale is number && data.sellingPriceAtSale >= 0 && data.sellingPriceAtSale <= 1000000
+        && data.revenue is number && data.revenue >= 0 && data.revenue <= 10000000
+        && data.cost is number && data.cost >= 0 && data.cost <= 10000000
+        && data.grossProfit is number && data.grossProfit >= -10000000 && data.grossProfit <= 10000000
+        && (!( 'channel' in data) || (data.channel in ['whatsapp', 'walk_in', 'instagram', 'offline']))
+        && (data.status in ['completed', 'cancelled', 'returned'])
+        && isOptionalString(data, 'customerLabel', 100)
+        && isOptionalString(data, 'note', 300)
+        && isValidDateKey(data.dateKey)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'amount', 'dateKey', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['id', 'title', 'category', 'amount', 'note', 'dateKey', 'createdBy', 'createdAt'])
+        && isValidId(data.id)
+        && isStringBounded(data.title, 140) && data.title.size() > 0
+        && (data.category in ['purchase', 'packaging', 'delivery', 'marketing', 'other'])
+        && data.amount is number && data.amount > 0 && data.amount <= 10000000
+        && isOptionalString(data, 'note', 300)
+        && isValidDateKey(data.dateKey)
+        && data.createdBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReservation(data) {
+      return data.keys().hasAll(['id', 'productId', 'quantity', 'customerLabel', 'status', 'expiresAt', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['id', 'productId', 'productName', 'quantity', 'customerLabel', 'note', 'status', 'expiresAt', 'createdBy', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.productId)
+        && isOptionalString(data, 'productName', 160)
+        && data.quantity is number && data.quantity > 0 && data.quantity <= 100
+        && isStringBounded(data.customerLabel, 100)
+        && isOptionalString(data, 'note', 240)
+        && (data.status in ['active', 'expired', 'converted', 'released'])
+        && data.expiresAt is timestamp
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAnalytics(data) {
+      return data.keys().hasAll(['dateKey', 'visitors', 'returningVisitors', 'pageViews', 'productViews', 'whatsappClicks', 'shares', 'wishlistAdds', 'updatedAt'])
+        && data.keys().hasOnly([
+          'dateKey', 'visitors', 'returningVisitors', 'pageViews', 'productViews',
+          'whatsappClicks', 'shares', 'wishlistAdds', 'instagramReferrals',
+          'whatsappReferrals', 'directReferrals', 'updatedAt'
+        ])
+        && isValidDateKey(data.dateKey)
+        && data.visitors is number && data.visitors >= 0 && data.visitors <= 10000000
+        && data.returningVisitors is number && data.returningVisitors >= 0 && data.returningVisitors <= 10000000
+        && data.pageViews is number && data.pageViews >= 0 && data.pageViews <= 100000000
+        && data.productViews is number && data.productViews >= 0 && data.productViews <= 100000000
+        && data.whatsappClicks is number && data.whatsappClicks >= 0 && data.whatsappClicks <= 10000000
+        && data.shares is number && data.shares >= 0 && data.shares <= 10000000
+        && data.wishlistAdds is number && data.wishlistAdds >= 0 && data.wishlistAdds <= 10000000
+        && isOptionalNumber(data, 'instagramReferrals', 0, 10000000)
+        && isOptionalNumber(data, 'whatsappReferrals', 0, 10000000)
+        && isOptionalNumber(data, 'directReferrals', 0, 10000000)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['id', 'consentGiven', 'channel', 'preferences', 'active', 'createdAt'])
+        && data.keys().hasOnly(['id', 'consentGiven', 'channel', 'contactValue', 'preferences', 'language', 'active', 'createdAt'])
+        && isValidId(data.id)
+        && data.consentGiven == true
+        && (data.channel in ['web_push', 'email', 'whatsapp_opt_in'])
+        && isOptionalString(data, 'contactValue', 200)
+        && data.preferences is list && data.preferences.size() > 0 && data.preferences.size() <= 8
+        && data.preferences[0] is string
+        && (!( 'language' in data) || (data.language == 'en' || data.language == 'kn'))
+        && data.active is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'title', 'message', 'audience', 'status', 'recipientEstimate', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'title', 'titleKn', 'message', 'messageKn', 'audience', 'targetUrl',
+          'status', 'scheduledFor', 'recipientEstimate', 'createdBy', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isStringBounded(data.title, 140) && data.title.size() > 0
+        && isOptionalString(data, 'titleKn', 160)
+        && isStringBounded(data.message, 500) && data.message.size() > 0
+        && isOptionalString(data, 'messageKn', 500)
+        && (data.audience in ['all', 'sarees', 'dresses', 'kurtis', 'restocked', 'offers'])
+        && isOptionalString(data, 'targetUrl', 240)
+        && (data.status in ['draft', 'scheduled', 'sent'])
+        && isOptionalString(data, 'scheduledFor', 40)
+        && data.recipientEstimate is number && data.recipientEstimate >= 0 && data.recipientEstimate <= 1000000
+        && data.createdBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isPublicCounterIncrement() {
+      let changed = incoming().diff(existing()).affectedKeys();
+      return changed.hasOnly(['viewCount', 'whatsappClicks', 'shareCount', 'wishlistCount', 'updatedAt'])
+        && (
+          (!changed.hasAny(['viewCount']) || ('viewCount' in existing() && incoming().viewCount == existing().viewCount + 1)) &&
+          (!changed.hasAny(['whatsappClicks']) || ('whatsappClicks' in existing() && incoming().whatsappClicks == existing().whatsappClicks + 1)) &&
+          (!changed.hasAny(['shareCount']) || ('shareCount' in existing() && incoming().shareCount == existing().shareCount + 1)) &&
+          (!changed.hasAny(['wishlistCount']) || ('wishlistCount' in existing() && incoming().wishlistCount == existing().wishlistCount + 1))
+        )
+        && existing().status == 'published'
+        && existing().availableQty > 0;
+    }
+
+    // ---------------------------------------------------------
+    // Collection Rules
+    // ---------------------------------------------------------
+    match /owners/{ownerId} {
+      allow get: if isValidId(ownerId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(ownerId) && isOwner() && isValidOwner(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(ownerId) && isOwner() && isValidOwner(incoming()) && incoming().uid == existing().uid;
+      allow delete: if isValidId(ownerId) && isOwner() && ownerId != request.auth.uid;
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'store';
+      allow list: if isOwner();
+      allow create, update: if isValidId(settingId) && settingId == 'store' && isOwner() && isValidSettings(incoming());
+      allow delete: if false;
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (existing().isActive == true || isOwner());
+      allow list: if resource.data.isActive == true || isOwner();
+      allow create: if isValidId(categoryId) && isOwner() && isValidCategory(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(categoryId) && isOwner() && isValidCategory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'nameKn', 'slug', 'description', 'descriptionKn', 'sortOrder', 'group', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(categoryId) && isOwner();
+    }
+
+    match /publicProducts/{productId} {
+      allow get: if isValidId(productId) && ((existing().status == 'published' && existing().availableQty > 0) || isOwner());
+      allow list: if (resource.data.status == 'published' && resource.data.availableQty > 0) || isOwner();
+      allow create: if isValidId(productId) && isOwner() && isValidPublicProduct(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(productId) && isValidPublicProduct(incoming()) && (
+        (isOwner() && incoming().createdAt == existing().createdAt && incoming().id == existing().id) ||
+        isPublicCounterIncrement()
+      );
+      allow delete: if isValidId(productId) && isOwner();
+    }
+
+    match /privateProductCosts/{productId} {
+      allow get: if isValidId(productId) && isOwner();
+      allow list: if isOwner();
+      allow create, update: if isValidId(productId) && isOwner() && isValidPrivateCost(incoming()) && incoming().productId == productId;
+      allow delete: if isValidId(productId) && isOwner();
+    }
+
+    match /productVariants/{variantId} {
+      allow get: if isValidId(variantId);
+      allow list: if true;
+      allow create, update: if isValidId(variantId) && isOwner() && isValidVariant(incoming());
+      allow delete: if isValidId(variantId) && isOwner();
+    }
+
+    match /inventory/{productId} {
+      allow get: if isValidId(productId) && isOwner();
+      allow list: if isOwner();
+      allow create, update: if isValidId(productId) && isOwner() && isValidInventory(incoming()) && incoming().productId == productId;
+      allow delete: if isValidId(productId) && isOwner();
+    }
+
+    match /inventoryHistory/{historyId} {
+      allow get: if isValidId(historyId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(historyId) && isOwner() && isValidInventoryHistory(incoming());
+      allow update, delete: if false;
+    }
+
+    match /sales/{saleId} {
+      allow get: if isValidId(saleId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(saleId) && isOwner() && isValidSale(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(saleId) && isOwner() && isValidSale(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().purchasePriceAtSale == existing().purchasePriceAtSale
+        && incoming().sellingPriceAtSale == existing().sellingPriceAtSale
+        && existing().status == 'completed'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'note', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /expenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(expenseId) && isOwner() && isValidExpense(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(expenseId) && isOwner() && isValidExpense(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy;
+      allow delete: if isValidId(expenseId) && isOwner();
+    }
+
+    match /reservations/{reservationId} {
+      allow get: if isValidId(reservationId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(reservationId) && isOwner() && isValidReservation(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(reservationId) && isOwner() && isValidReservation(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy;
+      allow delete: if isValidId(reservationId) && isOwner();
+    }
+
+    match /analytics/{dateKey} {
+      allow get: if isValidDateKey(dateKey) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidDateKey(dateKey) && isValidAnalytics(incoming()) && incoming().dateKey == dateKey;
+      allow update: if isValidDateKey(dateKey) && isValidAnalytics(incoming())
+        && incoming().dateKey == existing().dateKey
+        && incoming().visitors >= existing().visitors
+        && incoming().pageViews >= existing().pageViews
+        && incoming().productViews >= existing().productViews
+        && incoming().whatsappClicks >= existing().whatsappClicks
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'visitors', 'returningVisitors', 'pageViews', 'productViews',
+          'whatsappClicks', 'shares', 'wishlistAdds', 'instagramReferrals',
+          'whatsappReferrals', 'directReferrals', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /productViews/{productId} {
+      allow get: if isValidId(productId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(productId)
+        && incoming().keys().hasAll(['productId', 'views', 'whatsappClicks', 'shares', 'wishlistAdds', 'updatedAt'])
+        && incoming().keys().hasOnly(['productId', 'views', 'whatsappClicks', 'shares', 'wishlistAdds', 'updatedAt'])
+        && incoming().productId == productId
+        && incoming().views is number && incoming().views >= 0 && incoming().views <= 10
+        && incoming().whatsappClicks is number && incoming().whatsappClicks >= 0 && incoming().whatsappClicks <= 10
+        && incoming().shares is number && incoming().shares >= 0 && incoming().shares <= 10
+        && incoming().wishlistAdds is number && incoming().wishlistAdds >= 0 && incoming().wishlistAdds <= 10
+        && incoming().updatedAt is timestamp;
+      allow update: if isValidId(productId)
+        && incoming().keys().hasAll(['productId', 'views', 'whatsappClicks', 'shares', 'wishlistAdds', 'updatedAt'])
+        && incoming().keys().hasOnly(['productId', 'views', 'whatsappClicks', 'shares', 'wishlistAdds', 'updatedAt'])
+        && incoming().productId == productId
+        && incoming().views >= existing().views && incoming().views <= existing().views + 1
+        && incoming().whatsappClicks >= existing().whatsappClicks && incoming().whatsappClicks <= existing().whatsappClicks + 1
+        && incoming().shares >= existing().shares && incoming().shares <= existing().shares + 1
+        && incoming().wishlistAdds >= existing().wishlistAdds && incoming().wishlistAdds <= existing().wishlistAdds + 1
+        && incoming().updatedAt is timestamp;
+      allow delete: if false;
+    }
+
+    match /notificationSubscribers/{subscriberId} {
+      allow get: if isValidId(subscriberId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(subscriberId) && isValidSubscriber(incoming()) && incoming().id == subscriberId;
+      allow update: if isValidId(subscriberId) && isOwner() && isValidSubscriber(incoming())
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(subscriberId) && isOwner();
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (existing().status == 'sent' || isOwner());
+      allow list: if resource.data.status == 'sent' || isOwner();
+      allow create: if isValidId(notificationId) && isOwner() && isValidNotification(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(notificationId) && isOwner() && isValidNotification(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy;
+      allow delete: if isValidId(notificationId) && isOwner();
+    }
+  }
+}
