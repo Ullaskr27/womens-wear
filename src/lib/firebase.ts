@@ -8,7 +8,7 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
-export const BOOTSTRAPPED_OWNER_EMAIL = 'krullas2006@gmail.com';
+export const BOOTSTRAPPED_OWNER_EMAILS = ['krullas2006@gmail.com', 'krullas27@gmail.com'];
 
 export enum OperationType {
   CREATE = 'create',

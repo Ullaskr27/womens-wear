@@ -29,7 +29,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
-import { auth, db, BOOTSTRAPPED_OWNER_EMAIL } from '../../lib/firebase';
+import { auth, db, BOOTSTRAPPED_OWNER_EMAILS } from '../../lib/firebase';
 import {
   Category,
   DailyAnalytics,
@@ -189,7 +189,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const [ownerDocAllowed, setOwnerDocAllowed] = useState<boolean | null>(null);
   const isBootstrappedOwner =
-    user.emailVerified && user.email?.toLowerCase() === BOOTSTRAPPED_OWNER_EMAIL.toLowerCase();
+    user.emailVerified && BOOTSTRAPPED_OWNER_EMAILS.includes(user.email?.toLowerCase() ?? '');
   const isAuthorizedOwner = isBootstrappedOwner || (user.emailVerified && ownerDocAllowed === true);
 
   useEffect(() => {

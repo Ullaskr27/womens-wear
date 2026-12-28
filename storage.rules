@@ -5,7 +5,7 @@ service firebase.storage {
     function isOwner() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email == 'krullas2006@gmail.com';
+        && request.auth.token.email in ['krullas2006@gmail.com', 'krullas27@gmail.com'];
     }
 
     function isValidImage() {
